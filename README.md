@@ -1,48 +1,59 @@
 # Smart Manufacturing Data Platform (SMDP)
 
-**DS-P01 | PDP-WP2 | Increment 01 — Foundation (development scaffold)**
+**DS-P01 | PDP-WP2 | Increment 02 — Simulator, PostgreSQL and REST API**
 
 A portfolio project demonstrating industrial data integration, quality monitoring and analytics using a **synthetic** electronics manufacturing environment. It is not connected to a real factory and makes no certification or production-readiness claims.
 
-## Current scope
+## Current implementation
 
-- Three planned stations: assembly (ST-01), functional test (ST-02), and quality control (ST-03).
-- Versioned event contract, example event, and initial relational schema.
-- PostgreSQL local development service via Docker Compose.
-- Deterministic Python sample event and standard-library smoke tests.
+- Versioned event contract and relational schema (Increment 01).
+- Reproducible three-station simulator: assembly, functional testing and quality control.
+- FastAPI ingestion, station/event reads and device-level traceability.
+- PostgreSQL transactional storage and immutable event IDs; identical replay is accepted without inserting another row.
+- Docker Compose runs PostgreSQL and the API; automated simulator and API contract tests.
 
-The full simulator, REST API, MQTT/Node-RED pipeline, Grafana dashboard and integration tests are subsequent increments; none are claimed as implemented yet.
+MQTT, Node-RED, Grafana and full system integration are later increments.
 
-## Start on Windows (PowerShell)
+## Upgrade from Increment 01 (Windows PowerShell)
 
-From the repository root, with Docker Desktop running in Linux-container mode:
-
-```powershell
-Copy-Item .env.example .env
-notepad .env
-```
-
-Replace the example password with a strong development-only password (letters and numbers are easiest for the initial setup); save the file. Do not commit .env.
+Run in the existing repository. Keep your existing .env and PostgreSQL volume.
 
 ```powershell
-docker compose config --quiet
-docker compose up -d --wait
-docker compose ps
-docker compose exec db psql -U smdp -d smdp -c "SELECT station_id, name FROM stations ORDER BY station_id;"
-docker compose exec db psql -U smdp -d smdp -c "SELECT table_name, table_type FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;"
-```
-
-Expect three station rows and the devices, production_events, stations tables plus the quality_results view. PostgreSQL is not exposed to the host network. If your Compose version does not support --wait, use docker compose up -d and check docker compose ps until healthy.
-
-With Python 3.11+ installed:
-
-```powershell
-py -3 -m simulator.example_event
-py -3 -m unittest discover -s tests -v
 git status --short
+git pull --ff-only
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-The example emits one deterministic synthetic event. It does NOT send it to the database yet. Tests check the sample contract and consistency, not live database execution.
+If cloning for the first time, copy .env.example to .env and replace the example password with a strong development-only password before starting Compose. Never commit .env. If --wait is unavailable, omit it and wait until both services are healthy. If you have local changes, review before pulling; do not overwrite them.
+
+Open http://127.0.0.1:8000/docs for Swagger interactive documentation. The API is bound to localhost; PostgreSQL is not exposed to the host. This is a local development API without authentication. Do not expose it on the Internet.
+
+## Simulate a production batch
+
+Python 3.11+ is sufficient for the simulator and HTTP smoke script (standard library only).
+
+```powershell
+py -3 -m simulator.run --batch 101 --devices 2 --dry-run
+py -3 -m simulator.run --batch 101 --devices 20 --seed 42 --defect-rate 0.08
+Invoke-RestMethod "http://127.0.0.1:8000/events?batch_id=BATCH-101&limit=100"
+Invoke-RestMethod "http://127.0.0.1:8000/devices/DEV-1010001/trace" | ConvertTo-Json -Depth 10
+```
+
+On an unused batch, 20 devices produce 60 events. Repeat the identical command to see 0 created and 60 duplicates. Use a new batch number for a different configuration; IDs are deterministic. The default timestamp is a fixed synthetic anchor for reproducibility. Use --start with an explicit ISO 8601 timestamp (including timezone), --spacing for simulated arrival spacing, or --delay for real delay between HTTP requests. All three stations inspect every device; a failed upstream test triggers final QC failure. This is a data simulator, not a physical factory or capacity model.
+
+## Verify the implementation
+
+```powershell
+docker compose exec api python -m unittest discover -s tests -v
+py -3 -m scripts.verify_increment02 --batch 901
+docker compose exec db psql -U smdp -d smdp -c "SELECT station_id, COUNT(*) FROM production_events WHERE batch_id='BATCH-101' GROUP BY station_id ORDER BY station_id;"
+docker compose exec db psql -U smdp -d smdp -c "SELECT result, COUNT(*) FROM quality_results WHERE batch_id='BATCH-101' GROUP BY result ORDER BY result;"
+```
+
+The HTTP smoke script requires an unused batch number, inserts nine events, retries them, verifies rejection of conflicting and invalid events, and inspects three complete traces. It retains synthetic test records. Unit/API tests use a test double; the smoke script is the separate real-database verification.
 
 Stop services without deleting data:
 
@@ -50,18 +61,19 @@ Stop services without deleting data:
 docker compose down
 ```
 
-The named volume persists. PostgreSQL init scripts execute only on first initialization of an empty volume. Do not delete the volume to apply later schema changes; use migrations.
+Do not use docker compose down -v; that removes the named database volume. The existing schema is unchanged in this increment. Initialization scripts execute only on first initialization of an empty volume.
 
 ## Documentation
 
 - [Requirements and acceptance criteria](docs/requirements.md)
 - [Architecture](docs/architecture.md)
 - [Data dictionary](docs/data-dictionary.md)
+- [Increment 02 practical guide](docs/increment-02.md)
 - [Learning and verification log](docs/learning-log.md)
 - [Event contract](contracts/production-event-v1.json)
 
 ## Next increment
 
-Implement the reproducible three-station simulator, transactional persistence and FastAPI ingestion/read endpoints. Then integrate MQTT, Node-RED and Grafana. See the existing PDP backlog; no new issue IDs are required.
+Integrate Eclipse Mosquitto and Node-RED so the simulator publishes MQTT events and Node-RED routes them through the existing HTTP ingestion API. Then provision Grafana monitoring.
 
 No license has been assigned pending the repository owner's decision.

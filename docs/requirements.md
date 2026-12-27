@@ -14,7 +14,11 @@ Use synthetic assembly, functional-test and QC events with a traceable device/ba
 | F04 | Foundation smoke tests pass. |
 | F05 | Local PostgreSQL starts, initializes schema and returns all three stations. |
 
-F05 requires execution on a Docker-enabled machine. Record the observed results in the verification log before closing the issue.
+F05 was confirmed successful by the repository owner. Record local verification evidence in the learning log.
+
+## Increment 02 (PDP-06 / PDP-08)
+
+See [Increment 02 practical guide](increment-02.md) for traceable acceptance checks, test approach and implementation guidance.
 
 ## Subsequent work packages (existing YouTrack migration references)
 

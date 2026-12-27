@@ -15,7 +15,7 @@
 | result | enum | PASS or FAIL |
 | defect_code | string or null | Nonblank for FAIL, null for PASS |
 
-The example uses voltage_v (V), current_a (A) and temperature_c (°C); acceptable thresholds and station-specific measurement sets are future requirements. Store timestamps as timestamptz; API maps timestamp to event_timestamp in SQL.
+The example uses voltage_v (V), current_a (A) and temperature_c (°C); the simulator additionally emits assembly_torque_nm and inspection_score; thresholds are illustrative, not real factory specifications. Store timestamps as timestamptz; API maps timestamp to event_timestamp in SQL.
 
 ## Relational entities
 

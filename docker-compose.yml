@@ -1,4 +1,4 @@
-# Increment 01: local database only. Other services follow in later increments.
+# Increment 02: PostgreSQL and HTTP API. The existing named volume is unchanged.
 services:
   db:
     image: postgres:17-alpine
@@ -11,6 +11,23 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  api:
+    build: .
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-smdp}
+      POSTGRES_USER: ${POSTGRES_USER:-smdp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
       interval: 5s
       timeout: 5s
       retries: 12
