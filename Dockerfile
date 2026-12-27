@@ -7,6 +7,7 @@ COPY contracts ./contracts
 COPY simulator ./simulator
 COPY tests ./tests
 COPY scripts ./scripts
-COPY database/schema.sql ./database/schema.sql
+COPY database ./database
+COPY grafana ./grafana
 EXPOSE 8000
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

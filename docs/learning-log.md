@@ -16,3 +16,7 @@ Use this file as personal evidence of practical competence; record actual result
 | — | Grafana learning | Increment 04 | Planned |
 
 Do not include credentials, personal information or private institutional data.
+
+## Increment 04 — Grafana
+
+Implemented dashboard and alert provisioning, read-only reporting views, and KPI verification script. Development: 20 Python tests and Node-RED function tests pass; live Compose, PostgreSQL and Grafana verification pending. Record local verification, filter exercise and alert firing/recovery evidence.

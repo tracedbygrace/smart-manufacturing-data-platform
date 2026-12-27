@@ -1,6 +1,6 @@
 # Smart Manufacturing Data Platform (SMDP)
 
-**DS-P01 | PDP-WP2 | Increment 03 — MQTT and Node-RED integration**
+**DS-P01 | PDP-WP2 | Increment 04 — Grafana manufacturing analytics and monitoring**
 
 A portfolio project demonstrating industrial data integration, quality monitoring and analytics using a **synthetic** electronics manufacturing environment. It is not connected to a real factory and makes no certification or production-readiness claims.
 
@@ -12,7 +12,7 @@ A portfolio project demonstrating industrial data integration, quality monitorin
 - PostgreSQL transactional storage and immutable event IDs; identical replay is accepted without inserting another row.
 - Docker Compose runs PostgreSQL and the API; automated simulator and API contract tests.
 
-Increment 03 adds Eclipse Mosquitto, MQTT publishing and Node-RED ingestion; Grafana remains planned.
+Increment 03 adds Eclipse Mosquitto, MQTT publishing and Node-RED ingestion. Increment 04 adds reporting views, a dedicated read-only Grafana role, 14 manufacturing panels, and a live quality alert.
 
 ## Upgrade from an earlier increment (Windows PowerShell)
 
@@ -21,15 +21,16 @@ Run in the existing repository. Keep your existing .env and PostgreSQL volume.
 ```powershell
 git status --short
 git pull --ff-only
+# Before starting, add the two Grafana secrets to .env (see Increment 04 guide).
 docker compose config --quiet
 docker compose up -d --build --wait
 docker compose ps
 Invoke-RestMethod http://127.0.0.1:8000/health
 ```
 
-If cloning for the first time, copy .env.example to .env and replace the example password with a strong development-only password before starting Compose. Never commit .env. If --wait is unavailable, omit it and wait until both services are healthy. If you have local changes, review before pulling; do not overwrite them.
+If cloning for the first time, copy .env.example to .env and replace all three example passwords with distinct strong development-only passwords before starting Compose. Never commit .env. If --wait is unavailable, omit it and wait until services are healthy and analytics-init exits successfully. If you have local changes, review before pulling; do not overwrite them.
 
-Open http://127.0.0.1:8000/docs for Swagger and http://127.0.0.1:1880 for the preconfigured Node-RED editor. Check the MQTT input node shows connected before publishing. All published ports bind to localhost; PostgreSQL is internal. These are development-only services without authentication/TLS. Do not expose them on the Internet.
+Open http://127.0.0.1:8000/docs for Swagger and http://127.0.0.1:1880 for the preconfigured Node-RED editor. Check the MQTT input node shows connected before publishing. All published ports bind to localhost; PostgreSQL is internal. MQTT, Node-RED and the API are development-only services without authentication/TLS. Grafana uses a local admin login. Do not expose them on the Internet.
 
 ## Simulate a production batch
 
@@ -88,6 +89,10 @@ Do not use docker compose down -v; that removes the named database volume. The e
 
 ## Next increment
 
-Provision Grafana with read-only PostgreSQL access and verify manufacturing KPIs and alerts.
+Verify the provisioned Grafana dashboard and quality alert locally, then proceed to integration QA and portfolio evidence.
 
 No license has been assigned pending the repository owner's decision.
+
+## Manufacturing analytics (Increment 04)
+
+Open http://127.0.0.1:3000 after configuring both Grafana secrets and starting Compose. Follow the [Increment 04 guide](docs/increment-04.md) for a deterministic dashboard exercise, SQL verification, alert test, and KPI definitions.

@@ -34,3 +34,9 @@ The example uses voltage_v (V), current_a (A) and temperature_c (°C); the simul
 - Defect counts: failed events by station and defect code (event-level, not unique devices).
 
 The definitions are proposed; queries and verification against seeded examples are planned for Increment 04.
+
+## Reporting views (Increment 04)
+
+- smdp_analytics.events: one row per station event, with typed measurement columns. Missing/non-numeric measurements are NULL.
+- smdp_analytics.device_completions: one row per device reaching initial QC; completed_at, first_qc_result and nullable first_pass. NULL indicates an incomplete/out-of-order initial trace.
+- smdp_analytics.recent_qc_monitor: one row, with sampled_devices, failed_devices, failure_percent (NULL below five completions), and alert_value (0 below five); past 15 minutes across batches.

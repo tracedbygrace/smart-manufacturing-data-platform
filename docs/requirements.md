@@ -24,6 +24,10 @@ See [Increment 02 practical guide](increment-02.md) for traceable acceptance che
 
 See [Increment 03 practical guide](increment-03.md) for topic contract, routing checks, status classification, limitations and acceptance verification.
 
+## Increment 04 (PDP-04 / PDP-09)
+
+See [Increment 04 guide](increment-04.md) for KPI definitions, read-only provisioning and acceptance checks.
+
 ## Work packages (existing YouTrack migration references)
 
 - PDP-06/PDP-08: reproducible station simulator, transactional API ingestion, queries and deployment.
