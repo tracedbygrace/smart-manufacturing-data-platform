@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthetic production event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "device_id",
+    "batch_id",
+    "station_id",
+    "event_type",
+    "timestamp",
+    "measurements",
+    "cycle_time_seconds",
+    "result",
+    "defect_code"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^EVT-[0-9]{6,}$"
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^DEV-[0-9]{6,}$"
+    },
+    "batch_id": {
+      "type": "string",
+      "pattern": "^BATCH-[0-9]{3,}$"
+    },
+    "station_id": {
+      "enum": [
+        "ST-01",
+        "ST-02",
+        "ST-03"
+      ]
+    },
+    "event_type": {
+      "enum": [
+        "assembly",
+        "functional_test",
+        "quality_control"
+      ]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "measurements": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "cycle_time_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "result": {
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "defect_code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "pattern": "\\S"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "station_id": {
+            "const": "ST-01"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "event_type": {
+            "const": "assembly"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "station_id": {
+            "const": "ST-02"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "event_type": {
+            "const": "functional_test"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "station_id": {
+            "const": "ST-03"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "event_type": {
+            "const": "quality_control"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "defect_code": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "defect_code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      }
+    }
+  ]
+}
