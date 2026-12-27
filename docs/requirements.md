@@ -20,7 +20,11 @@ F05 was confirmed successful by the repository owner. Record local verification 
 
 See [Increment 02 practical guide](increment-02.md) for traceable acceptance checks, test approach and implementation guidance.
 
-## Subsequent work packages (existing YouTrack migration references)
+## Increment 03 (PDP-02 / PDP-03 / PDP-07)
+
+See [Increment 03 practical guide](increment-03.md) for topic contract, routing checks, status classification, limitations and acceptance verification.
+
+## Work packages (existing YouTrack migration references)
 
 - PDP-06/PDP-08: reproducible station simulator, transactional API ingestion, queries and deployment.
 - PDP-02/PDP-03/PDP-07: learn MQTT and Node-RED; implement ingestion routing, error handling and idempotent retries.

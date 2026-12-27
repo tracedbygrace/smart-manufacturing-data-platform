@@ -1,0 +1,198 @@
+[
+  {
+    "id": "03a0000000000001",
+    "type": "tab",
+    "label": "SMDP | MQTT ingestion",
+    "disabled": false,
+    "info": "Local synthetic data. QoS1 input and status; database commit verified separately."
+  },
+  {
+    "id": "03a0000000000002",
+    "type": "mqtt-broker",
+    "name": "Local Mosquitto",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "smdp-node-red",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": "",
+    "willMsg": {}
+  },
+  {
+    "id": "03a0000000000003",
+    "type": "mqtt in",
+    "z": "03a0000000000001",
+    "name": "Manufacturing events",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "03a0000000000004"
+      ]
+    ],
+    "topic": "smdp/production/+/events",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "03a0000000000002",
+    "nl": false,
+    "rap": true,
+    "rh": "0",
+    "inputs": 0
+  },
+  {
+    "id": "03a0000000000004",
+    "type": "function",
+    "z": "03a0000000000001",
+    "name": "Parse JSON & route checks",
+    "x": 390,
+    "y": 100,
+    "wires": [
+      [
+        "03a0000000000005"
+      ],
+      [
+        "03a0000000000007",
+        "03a0000000000008"
+      ]
+    ],
+    "func": "// Routing checks only; canonical JSON Schema and business validation live in FastAPI.\nconst source = String(msg.topic || \"\");\nlet event = null;\nconst safeId = x => typeof x === \"string\" && /^EVT-[0-9]{6,}$/.test(x) && x.length <= 64 ? x : null;\nfunction reject(reason) {\n    return [null, {topic:\"smdp/ingestion/status\", payload: JSON.stringify({\n        event_id: event && safeId(event.event_id), source_topic:source,\n        outcome:\"rejected\", http_status:null, reason, timestamp:new Date().toISOString()\n    })}];\n}\nconst match = /^smdp\\/production\\/(ST-0[123])\\/events$/.exec(source);\nif (!match) return reject(\"invalid_topic\");\ntry {\n    const raw = Buffer.isBuffer(msg.payload) ? msg.payload.toString(\"utf8\") : msg.payload;\n    if (typeof raw !== \"string\" || Buffer.byteLength(raw, \"utf8\") > 16384) return reject(\"invalid_payload_size_or_type\");\n    event = JSON.parse(raw);\n} catch (_) { return reject(\"invalid_json\"); }\nif (!event || typeof event !== \"object\" || Array.isArray(event)) return reject(\"invalid_object\");\nif (!safeId(event.event_id)) return reject(\"invalid_event_id\");\nif (event.station_id !== match[1]) return reject(\"topic_station_mismatch\");\n// Keep correlation metadata outside payload because HTTP Request replaces msg.payload.\nmsg.event_id = event.event_id;\nmsg.source_topic = source;\nmsg.headers = {\"Content-Type\":\"application/json\"};\nmsg.payload = JSON.stringify(event);\nmsg.requestTimeout = 10000;\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "03a0000000000005",
+    "type": "http request",
+    "z": "03a0000000000001",
+    "name": "POST /events",
+    "x": 650,
+    "y": 80,
+    "wires": [
+      [
+        "03a0000000000006"
+      ]
+    ],
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "http://api:8000/events",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": true,
+    "headers": []
+  },
+  {
+    "id": "03a0000000000006",
+    "type": "function",
+    "z": "03a0000000000001",
+    "name": "Classify API response",
+    "x": 880,
+    "y": 80,
+    "wires": [
+      [
+        "03a0000000000007",
+        "03a0000000000008"
+      ]
+    ],
+    "func": "// HTTP responses do not themselves guarantee transport availability.\nconst status = typeof msg.statusCode === \"number\" ? msg.statusCode : null;\nconst outcome = status === 201 ? \"created\" : status === 200 ? \"duplicate\" :\n                status === 409 ? \"conflict\" : status === 422 ? \"rejected\" : \"failed\";\nmsg.topic = \"smdp/ingestion/status\";\nmsg.payload = JSON.stringify({\n    event_id: msg.event_id || null, source_topic:msg.source_topic || null,\n    outcome, http_status:status, timestamp:new Date().toISOString(),\n    reason: outcome === \"failed\" ? \"api_or_transport_failure\" : null\n});\ndelete msg.headers;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "03a0000000000009",
+    "type": "catch",
+    "z": "03a0000000000001",
+    "name": "Catch HTTP failure",
+    "x": 650,
+    "y": 200,
+    "wires": [
+      [
+        "03a000000000000a"
+      ]
+    ],
+    "scope": [
+      "03a0000000000005"
+    ],
+    "uncaught": false
+  },
+  {
+    "id": "03a000000000000a",
+    "type": "function",
+    "z": "03a0000000000001",
+    "name": "Report transport failure",
+    "x": 880,
+    "y": 200,
+    "wires": [
+      [
+        "03a0000000000007",
+        "03a0000000000008"
+      ]
+    ],
+    "func": "msg.topic = \"smdp/ingestion/status\";\nmsg.payload = JSON.stringify({event_id:msg.event_id || null, source_topic:msg.source_topic || null,\n    outcome:\"failed\", http_status:null, reason:\"http_request_error\", timestamp:new Date().toISOString()});\ndelete msg.headers;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": []
+  },
+  {
+    "id": "03a0000000000007",
+    "type": "mqtt out",
+    "z": "03a0000000000001",
+    "name": "Ingestion status",
+    "x": 1130,
+    "y": 100,
+    "wires": [],
+    "topic": "smdp/ingestion/status",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "03a0000000000002"
+  },
+  {
+    "id": "03a0000000000008",
+    "type": "debug",
+    "z": "03a0000000000001",
+    "name": "Ingestion outcome",
+    "x": 1130,
+    "y": 180,
+    "wires": [],
+    "active": true,
+    "tosidebar": true,
+    "console": true,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto"
+  }
+]

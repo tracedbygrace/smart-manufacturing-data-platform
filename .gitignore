@@ -17,3 +17,8 @@ Thumbs.db
 # Generated output
 artifacts/
 logs/
+# Node-RED runtime state; track only intentional flow/settings/docs.
+node-red/*
+!node-red/README.md
+!node-red/flows.json
+!node-red/settings.js

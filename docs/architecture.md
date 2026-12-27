@@ -14,7 +14,7 @@ flowchart LR
 
 ## Current increment
 
-Increment 02: Python simulator sends JSON directly to FastAPI via HTTP. FastAPI validates and writes transactionally to the existing PostgreSQL schema. The original sample event still has no network side effects. Docker Compose runs db and api; MQTT, Node-RED and Grafana remain planned.
+Increment 03: simulator can send JSON directly via HTTP or publish station-topic MQTT events (QoS 1, non-retained). Node-RED parses, checks routing and forwards through FastAPI; the API owns canonical validation and transactional persistence. Node-RED publishes structured status outcomes. Docker Compose runs db, api, mosquitto and node-red; Grafana remains planned. Broker acknowledgements do not guarantee ingestion; replay after failure. No durable retry queue or production authentication/TLS is implemented.
 
 ## Boundaries and design decisions
 
@@ -26,4 +26,4 @@ Increment 02: Python simulator sends JSON directly to FastAPI via HTTP. FastAPI 
 - QC results are a view over quality-control events, avoiding duplicate mutable state.
 - Keep service ports internal by default; expose only necessary development endpoints bound to localhost. Do not publish credentials or private data.
 - PostgreSQL initialization is intentionally first-run only. Introduce migrations before modifying persistent deployments.
-- Docker Compose defines database and API. Run the simulator on the host. Broker, Node-RED and Grafana are added incrementally.
+- Docker Compose defines database, API, broker and Node-RED. Run the MQTT simulator from the API container or the host with Paho installed. Grafana is the next increment.

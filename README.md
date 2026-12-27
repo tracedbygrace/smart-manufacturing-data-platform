@@ -1,6 +1,6 @@
 # Smart Manufacturing Data Platform (SMDP)
 
-**DS-P01 | PDP-WP2 | Increment 02 — Simulator, PostgreSQL and REST API**
+**DS-P01 | PDP-WP2 | Increment 03 — MQTT and Node-RED integration**
 
 A portfolio project demonstrating industrial data integration, quality monitoring and analytics using a **synthetic** electronics manufacturing environment. It is not connected to a real factory and makes no certification or production-readiness claims.
 
@@ -12,9 +12,9 @@ A portfolio project demonstrating industrial data integration, quality monitorin
 - PostgreSQL transactional storage and immutable event IDs; identical replay is accepted without inserting another row.
 - Docker Compose runs PostgreSQL and the API; automated simulator and API contract tests.
 
-MQTT, Node-RED, Grafana and full system integration are later increments.
+Increment 03 adds Eclipse Mosquitto, MQTT publishing and Node-RED ingestion; Grafana remains planned.
 
-## Upgrade from Increment 01 (Windows PowerShell)
+## Upgrade from an earlier increment (Windows PowerShell)
 
 Run in the existing repository. Keep your existing .env and PostgreSQL volume.
 
@@ -29,7 +29,7 @@ Invoke-RestMethod http://127.0.0.1:8000/health
 
 If cloning for the first time, copy .env.example to .env and replace the example password with a strong development-only password before starting Compose. Never commit .env. If --wait is unavailable, omit it and wait until both services are healthy. If you have local changes, review before pulling; do not overwrite them.
 
-Open http://127.0.0.1:8000/docs for Swagger interactive documentation. The API is bound to localhost; PostgreSQL is not exposed to the host. This is a local development API without authentication. Do not expose it on the Internet.
+Open http://127.0.0.1:8000/docs for Swagger and http://127.0.0.1:1880 for the preconfigured Node-RED editor. Check the MQTT input node shows connected before publishing. All published ports bind to localhost; PostgreSQL is internal. These are development-only services without authentication/TLS. Do not expose them on the Internet.
 
 ## Simulate a production batch
 
@@ -44,16 +44,29 @@ Invoke-RestMethod "http://127.0.0.1:8000/devices/DEV-1010001/trace" | ConvertTo-
 
 On an unused batch, 20 devices produce 60 events. Repeat the identical command to see 0 created and 60 duplicates. Use a new batch number for a different configuration; IDs are deterministic. The default timestamp is a fixed synthetic anchor for reproducibility. Use --start with an explicit ISO 8601 timestamp (including timezone), --spacing for simulated arrival spacing, or --delay for real delay between HTTP requests. All three stations inspect every device; a failed upstream test triggers final QC failure. This is a data simulator, not a physical factory or capacity model.
 
+## Send events through MQTT (Increment 03)
+
+Use an unused batch. The API image includes Paho; no extra Windows Python packages are needed.
+
+```powershell
+docker compose exec api python -m simulator.run --transport mqtt --mqtt-host mosquitto --batch 202 --devices 20 --seed 42 --defect-rate 0.08
+Invoke-RestMethod "http://127.0.0.1:8000/events?batch_id=BATCH-202&limit=100"
+docker compose exec db psql -U smdp -d smdp -c "SELECT station_id, COUNT(*) FROM production_events WHERE batch_id='BATCH-202' GROUP BY station_id ORDER BY station_id;"
+```
+
+The simulator reports 60 broker acknowledgements; wait for Node-RED outcomes before checking database counts (20 per station). Observe the Debug sidebar or subscribe to smdp/ingestion/status before sending. Repeat the identical command to observe duplicate outcomes; the database count must remain 60. No durable retry or broker persistence is provided. If delivery fails, replay the same batch.
+
 ## Verify the implementation
 
 ```powershell
 docker compose exec api python -m unittest discover -s tests -v
+docker compose exec api python -m scripts.verify_increment03 --batch 902
 py -3 -m scripts.verify_increment02 --batch 901
 docker compose exec db psql -U smdp -d smdp -c "SELECT station_id, COUNT(*) FROM production_events WHERE batch_id='BATCH-101' GROUP BY station_id ORDER BY station_id;"
 docker compose exec db psql -U smdp -d smdp -c "SELECT result, COUNT(*) FROM quality_results WHERE batch_id='BATCH-101' GROUP BY result ORDER BY result;"
 ```
 
-The HTTP smoke script requires an unused batch number, inserts nine events, retries them, verifies rejection of conflicting and invalid events, and inspects three complete traces. It retains synthetic test records. Unit/API tests use a test double; the smoke script is the separate real-database verification.
+The MQTT smoke script uses an unused batch and verifies status outcomes plus stored records; see [Increment 03 practical guide](docs/increment-03.md). The HTTP smoke script requires an unused batch number, inserts nine events, retries them, verifies rejection of conflicting and invalid events, and inspects three complete traces. It retains synthetic test records. Unit/API tests use a test double; the smoke script is the separate real-database verification.
 
 Stop services without deleting data:
 
@@ -68,12 +81,13 @@ Do not use docker compose down -v; that removes the named database volume. The e
 - [Requirements and acceptance criteria](docs/requirements.md)
 - [Architecture](docs/architecture.md)
 - [Data dictionary](docs/data-dictionary.md)
+- [Increment 03 practical guide](docs/increment-03.md)
 - [Increment 02 practical guide](docs/increment-02.md)
 - [Learning and verification log](docs/learning-log.md)
 - [Event contract](contracts/production-event-v1.json)
 
 ## Next increment
 
-Integrate Eclipse Mosquitto and Node-RED so the simulator publishes MQTT events and Node-RED routes them through the existing HTTP ingestion API. Then provision Grafana monitoring.
+Provision Grafana with read-only PostgreSQL access and verify manufacturing KPIs and alerts.
 
 No license has been assigned pending the repository owner's decision.

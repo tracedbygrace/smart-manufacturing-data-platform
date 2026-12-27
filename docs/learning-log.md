@@ -10,6 +10,9 @@ Use this file as personal evidence of practical competence; record actual result
 | — | Explain schema, volume and health check | Own notes | Pending |
 | — | Local PostgreSQL + FastAPI integration smoke (Increment 02) | Record 9 inserts / 9 retries / invalid / conflict / traces | Pending local verification |
 | — | Simulator and API contract tests (Increment 02) | 12 tests passed in development environment, rerun in container | Pending local verification |
-| — | MQTT / Node-RED / Grafana learning | Later increments | Planned |
+| — | MQTT topic and payload tests | 16 total Python tests passed in development environment | Pending local rerun |
+| — | Node-RED routing and outcome test | JS function tests passed in development environment | Pending live runtime verification |
+| — | MQTT to database integration | 9 created, 9 duplicates, invalid/conflict outcomes, persisted trace evidence | Pending local verification |
+| — | Grafana learning | Increment 04 | Planned |
 
 Do not include credentials, personal information or private institutional data.
