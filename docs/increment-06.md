@@ -19,11 +19,11 @@
 | I06-03 | Public-facing case study and reproducible interactive fixture | Portfolio source |
 | I06-04 | Actual screenshots captured and approved | Owner capture pending |
 | I06-05 | Demonstration recorded and reviewed | Script ready; owner's recording pending |
-| I06-06 | GitHub Pages enabled and deployed | Check Pages settings/live URL |
-| I06-07 | Portfolio content and links reviewed | Owner review pending |
+| I06-06 | GitHub Pages enabled and deployed | [Live portfolio](https://tracedbygrace.github.io/shidende-portfolio/) · [successful deployment](https://github.com/tracedbygrace/shidende-portfolio/actions/runs/52640936547) |
+| I06-07 | Portfolio content and links reviewed | Live links and filters checked; owner approval pending |
 
 The validated software baseline is commit 5019a350c1ca43c7dd0563d720b6e2a7fd831d86; documentation-only additions do not change that verification claim. This is a portfolio MVP, not a formal version tag or production release. The source repository remains without an assigned license pending the owner's decision. See the [CI run](https://github.com/tracedbygrace/smart-manufacturing-data-platform/actions/runs/52636591352) for the actual delivery artifact and test run.
 
 ## Owner review
 
-Pull the project, record the real interface following the demo guide, approve images and links, then add media to the portfolio. Preserve local artifacts/qa and artifacts/qa-alert separately. Do not mark the portfolio media or public web deployment complete until verified.
+Pull the project, record the real interface following the demo guide, approve images and links, then add media to the portfolio. Preserve local artifacts/qa and artifacts/qa-alert separately. Public deployment verified: desktop page loaded, station/outcome filters returned the expected 7 failed and 13 passing QC devices, and a 390px mobile viewport had no horizontal overflow. Actual media and owner approval remain pending.

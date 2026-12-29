@@ -106,6 +106,7 @@ After starting Compose, run `py -3 -m scripts.run_qa` from PowerShell. See the [
 - [Project case study](docs/case-study.md)
 - [Demo storyboard and capture guide](docs/demo-guide.md)
 - [Release checklist](docs/increment-06.md)
+- [Live professional portfolio](https://tracedbygrace.github.io/shidende-portfolio/)
 - [Professional portfolio repository](https://github.com/tracedbygrace/shidende-portfolio)
 
 The interactive portfolio fixture is an offline illustration backed by simulator data, not a public deployment of the manufacturing services. Real screenshots and recorded demo are pending local capture.
