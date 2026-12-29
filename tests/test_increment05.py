@@ -1,10 +1,11 @@
 """Offline regression for QA helpers, report behavior and Grafana query fixtures."""
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 from scripts.run_qa import choose_base, empty_range
-from scripts.verify_grafana import panel_target, field_values, scalar
+from scripts.verify_grafana import Grafana, panel_target, field_values, scalar, validate_datasource, fixture_start
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -51,6 +52,46 @@ class QATests(unittest.TestCase):
     def test_api_unavailable_is_not_empty(self,call):
         with self.assertRaises(RuntimeError):
             empty_range(905000)
+
+
+    def test_postgres_datasource_aliases(self):
+        for plugin in ("postgres", "grafana-postgresql-datasource"):
+            with self.subTest(plugin=plugin):
+                self.assertEqual(validate_datasource({"uid":"smdp-postgres","type":plugin,
+                     "user":"smdp_grafana"}),plugin)
+                self.assertEqual(validate_datasource({"uid":"smdp-postgres","type":plugin,
+                     "jsonData":{"user":"smdp_grafana"}}),plugin)
+                self.assertEqual(validate_datasource({"uid":"smdp-postgres","type":plugin}),plugin)
+
+    def test_datasource_rejects_wrong_uid_type_and_user(self):
+        good={"uid":"smdp-postgres","type":"postgres","user":"smdp_grafana"}
+        for change in ({"uid":"other"},{"type":"mysql"},{"user":"smdp"},
+                       {"jsonData":{"user":"smdp"}}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                validate_datasource(dict(good,**change))
+
+    def test_query_uses_returned_plugin_id_without_mutating_target(self):
+        g=Grafana("test")
+        g.datasource_type="grafana-postgresql-datasource"
+        target={"datasource":{"uid":"smdp-postgres","type":"postgres"},"rawSql":"SELECT 1"}
+        now=datetime.now(timezone.utc)
+        with patch.object(g,"call",return_value={"results":{"A":{"frames":[]}}}) as api:
+            g.query(target,now,now)
+            query=api.call_args.args[1]["queries"][0]
+            self.assertEqual(query["datasource"]["type"],"grafana-postgresql-datasource")
+            self.assertEqual(query["datasource"]["uid"],"smdp-postgres")
+            self.assertEqual(target["datasource"]["type"],"postgres")
+        with self.assertRaises(RuntimeError):
+            g.query({"datasource":{"uid":"other","type":"postgres"}},now,now)
+
+    @patch("scripts.verify_grafana.call")
+    def test_existing_fixture_start(self, api):
+        api.return_value=(200,[{"timestamp":"2026-12-30T12:00:10Z"}]*60)
+        self.assertEqual(fixture_start(905004).isoformat(),"2026-12-30T12:00:09+00:00")
+        self.assertIn("BATCH-905004",api.call_args.args[1])
+        api.return_value=(200,[])
+        with self.assertRaises(RuntimeError):
+            fixture_start(905004)
 
 
 if __name__=="__main__":

@@ -37,7 +37,7 @@ py -3 -m scripts.run_qa --restart-api --exercise-alert
 | ID | Test | Expected evidence |
 | --- | --- | --- |
 | QA-01 | Compose configuration | Successful config --quiet |
-| QA-02 | Python regression suite | 26 tests pass (contracts, API, simulator, MQTT, analytics config, QA helpers) |
+| QA-02 | Python regression suite | 30 tests pass (contracts, API, simulator, MQTT, analytics config, QA helpers) |
 | QA-03 | Node-RED function regression | Routing, rejection and status classification; exported flow references |
 | QA-04 | Readiness and batch allocation | Healthy API; no previous data for fixture range |
 | QA-05 | HTTP integration | 9 new/9 duplicates, conflict rollback, invalid event, complete traces |
@@ -74,4 +74,20 @@ Artifacts are retained for 14 days. The source bundle plus tested API image is a
 - Review alert history and portfolio screenshots without credentials.
 - Review actual GitHub Actions run (including downloaded reports) before marking PDP-10/PDP-26 Done.
 
-Development verification: 26 Python tests, Node-RED JS function tests, Python compilation and workflow YAML parsing pass. Live Docker services are unavailable in the authoring environment; the first hosted/local acceptance run must verify the live stack.
+Development verification: 30 Python tests, Node-RED JS function tests, Python compilation and workflow YAML parsing pass. Live Docker services are unavailable in the authoring environment; the first hosted/local acceptance run must verify the live stack.
+
+
+## QA-10 troubleshooting and targeted retest
+
+A 401 response from the datasource API means authentication failed. Use the actual Grafana admin login password (not the PostgreSQL reporting password). If the environment variable GRAFANA_ADMIN_PASSWORD is stale, use the --prompt-password option. Authentication and datasource identity are now checked during QA-04 before new fixture records are inserted.
+
+Grafana can report PostgreSQL as either postgres or grafana-postgresql-datasource. QA-10 accepts both identifiers for the exact expected UID, checks configured user metadata when present, and independently queries the actual PostgreSQL session identity and raw-table permissions.
+
+If the preceding QA-08 successfully created its 60-event fixture, retest only QA-10 without writing new records:
+
+~~~powershell
+git pull --ff-only
+py -3 -m scripts.verify_grafana --prompt-password
+~~~
+
+By default this reads artifacts/qa/acceptance.json and derives the fixture batch (batch_base + 4). To use an older report, pass --report PATH; or pass --batch NUMBER for the known fixture. The targeted test does not overwrite the original full acceptance report. A successful targeted retest is not a full acceptance pass: run `py -3 -m scripts.run_qa --prompt-password` (optionally --restart-api) for fresh end-to-end evidence. No database or Grafana volume reset is required.

@@ -5,9 +5,7 @@ requires an isolated, quiet test stack. --restart-api briefly interrupts the API
 """
 import argparse
 from datetime import datetime, timedelta, timezone
-from getpass import getpass
 import json
-import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -16,7 +14,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from scripts.verify_increment02 import call, check
-from scripts.verify_grafana import Grafana, scalar, verify
+from scripts.verify_grafana import Grafana, grafana_password, scalar, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 API = "http://127.0.0.1:8000"
@@ -98,6 +96,7 @@ def wait_alert(g, expected, seconds=240):
 
 def exercise_alert(password, base):
     g=Grafana(password)
+    g.authenticate()
     check(monitor(g)==(0,0,0), "Alert exercise requires no recent completions; use only isolated quiet QA stack")
     wait_alert(g,"inactive")
     # Five failures meet the minimum sample. Then 25 passing devices dilute the
@@ -120,9 +119,9 @@ def main():
     parser.add_argument("--restart-api",action="store_true")
     parser.add_argument("--exercise-alert",action="store_true",
                         help="ONLY a quiet isolated QA deployment; creates recent defective data")
+    parser.add_argument("--prompt-password",action="store_true",help="Ignore environment password and prompt securely")
     args=parser.parse_args()
-    password=os.getenv("GRAFANA_ADMIN_PASSWORD") or getpass("Grafana admin password: ")
-    check(bool(password),"Grafana admin password is required")
+    password=grafana_password(args.prompt_password)
     report=ROOT/args.report_dir
     report.mkdir(parents=True,exist_ok=True)
     records=[]
@@ -146,6 +145,7 @@ def main():
     def fresh_range():
         nonlocal base
         wait_api()
+        Grafana(password).authenticate()
         base=choose_base(args.batch_base)
         print(f"QA batch range: {base}–{base+6} (synthetic records retained)")
 
