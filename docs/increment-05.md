@@ -1,0 +1,77 @@
+# Increment 05 — Quality assurance, automated integration testing and CI/CD
+
+**DS-P01 | PDP-10 / PDP-26**
+
+Scope: automated acceptance evidence for the existing synthetic manufacturing platform. This increment does not change the business event contract or PostgreSQL tables. The database readiness probe now uses TCP to avoid accepting PostgreSQL's temporary initialization server.
+
+## Local acceptance (Windows PowerShell)
+
+Run these commands from the existing repository. Keep the existing .env and data volumes. Confirm Increment 04's two Grafana passwords are set.
+
+~~~powershell
+cd C:\Projects\smart-manufacturing-data-platform
+git status --short
+git pull --ff-only
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps -a
+py -3 -m scripts.run_qa
+~~~
+
+Enter the Grafana admin password at the hidden prompt (the actual login password, which may differ from the initial .env value if it was changed). The runner needs Python 3.11+ on the host; all third-party dependencies and Node.js are in containers. It uses HTTP on loopback and Docker Compose. It allocates seven consecutive unused synthetic batch IDs; the normal run inserts data into four of them. Do not run two acceptance suites simultaneously against the same stack. All fixtures are retained; nothing is deleted. Tests stop at the first failing stage. Check the report and rerun with a fresh batch range after fixing the failure. Use --batch-base 905000 only if all seven IDs are unused.
+
+The optional restart exercise briefly interrupts API availability:
+
+~~~powershell
+py -3 -m scripts.run_qa --restart-api
+~~~
+
+The optional alert exercise deliberately generates recent failing and passing devices. It requires a quiet isolated deployment with zero prior QC completions in the rolling 15-minute window. Do not run it during a demo or with another ingestion process. It waits for the real provisioned rule to reach healthy inactive, then firing after five FAILED completions, then inactive again after 25 PASS completions. No rules or data are deleted. Allow several minutes. This exercise runs automatically in disposable CI, so it is not required on the normal local stack.
+
+~~~powershell
+py -3 -m scripts.run_qa --restart-api --exercise-alert
+~~~
+
+## Test catalogue
+
+| ID | Test | Expected evidence |
+| --- | --- | --- |
+| QA-01 | Compose configuration | Successful config --quiet |
+| QA-02 | Python regression suite | 26 tests pass (contracts, API, simulator, MQTT, analytics config, QA helpers) |
+| QA-03 | Node-RED function regression | Routing, rejection and status classification; exported flow references |
+| QA-04 | Readiness and batch allocation | Healthy API; no previous data for fixture range |
+| QA-05 | HTTP integration | 9 new/9 duplicates, conflict rollback, invalid event, complete traces |
+| QA-06 | MQTT integration | 9 new/9 duplicates, conflict, invalid payload, mismatch and malformed JSON rejected |
+| QA-07 | PostgreSQL integration edge cases | 8 concurrent identical requests: 1 insert/7 duplicates; correct first-pass eligibility for QC-only, out-of-order, rework and QC failure; raw-table read/delete denied |
+| QA-08 | Full manufacturing pipeline | 60 unique persisted events with correlated MQTT outcomes |
+| QA-09 | Analytics calculation | 20 completions, 13 pass, 7 fail, 65% FPY, 17.9662 seconds mean cycle |
+| QA-10 | Grafana backend | 14 real panel queries, KPI values, time and batch isolation, rule config and SQL input |
+| QA-11 | API restart (optional locally) | 60 events remain available after API restart |
+| QA-12 | Alert state (optional locally) | Healthy inactive → firing → inactive; 5/5 then 5/30 QC failures |
+
+QA-10 checks panel *query execution*, not browser layout, variable-dropdown interaction, or visual accessibility. QA-12 verifies state via Grafana's version-specific HTTP API, not external email delivery. No stress benchmark or production security certification is implied. API restart is not a PostgreSQL disaster recovery test.
+
+## Test evidence
+
+The runner writes artifacts/qa/acceptance.json and artifacts/qa/acceptance.xml (JUnit format). Individual stages are marked passed, failed or skipped; later stages are not recorded if a prior test fails. A default local pass includes two explicitly skipped optional exercises. The artifacts directory is excluded from Git. Record the test run date, commit, screenshots of the dashboard, and any issues in the portfolio evidence. Never include .env, passwords or screenshots of credential settings.
+
+## Continuous integration and delivery
+
+The GitHub Actions workflow .github/workflows/qa.yml triggers on pull requests targeting main, pushes to main, and manual dispatch. The Linux runner builds a clean Compose stack with ephemeral credentials; every acceptance test including restart and alert transitions is required. It uploads JUnit and JSON reports, console output and redacted Compose logs, including on failures. The cleanup command removes CI volumes only on the hosted runner. Never copy that cleanup command to your local production/demo stack.
+
+On successful main-branch runs, the workflow creates a delivery candidate containing:
+- smdp-source.zip — the committed source, including Compose, database schema and Grafana provisioning;
+- smdp-api.tar.gz — the tested API container image with its commit-specific tag;
+- manifest.txt — source commit and image tag;
+- SHA256SUMS — integrity checks for these files.
+
+Artifacts are retained for 14 days. The source bundle plus tested API image is a **continuous delivery candidate**, not an automatic installation or deployment. The other service images are pulled by Compose; there is no complete offline installer. There is no registry publication, cloud deployment, or production target. A failed gate does not produce a delivery artifact. GitHub branch protection must be configured separately by the owner if a green check is to be mandatory for merging.
+
+## Remaining manual checks
+
+- Confirm Grafana/dashboard render at 100% and verify batch selector/time zone.
+- Confirm health endpoints and traceability in Swagger.
+- Review alert history and portfolio screenshots without credentials.
+- Review actual GitHub Actions run (including downloaded reports) before marking PDP-10/PDP-26 Done.
+
+Development verification: 26 Python tests, Node-RED JS function tests, Python compilation and workflow YAML parsing pass. Live Docker services are unavailable in the authoring environment; the first hosted/local acceptance run must verify the live stack.

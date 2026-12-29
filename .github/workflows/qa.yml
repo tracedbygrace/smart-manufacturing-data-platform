@@ -1,0 +1,99 @@
+name: Manufacturing Platform QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smdp-qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: smdp-ci
+      POSTGRES_DB: smdp
+      POSTGRES_USER: smdp
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate ephemeral test credentials
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, secrets
+          with open(os.environ["GITHUB_ENV"],"a") as out:
+              for key in ("POSTGRES_PASSWORD","GRAFANA_DB_PASSWORD","GRAFANA_ADMIN_PASSWORD"):
+                  value=secrets.token_hex(24)
+                  print(f"::add-mask::{value}",flush=True)
+                  out.write(f"{key}={value}\n")
+          PY
+
+      - name: Build and start isolated Docker Compose stack
+        run: |
+          # Node-RED writes runtime state under its bind-mounted /data.
+          # The hosted runner UID can differ from the container UID.
+          chmod -R a+rwX node-red
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 240
+          docker compose ps -a
+
+      - name: Execute regression and full acceptance suite
+        shell: bash
+        run: |
+          mkdir -p artifacts/qa
+          set -o pipefail
+          python3 -u -m scripts.run_qa --batch-base 905000 --restart-api --exercise-alert 2>&1 | tee artifacts/qa/acceptance.log
+
+      - name: Prepare verified delivery candidate
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          mkdir -p artifacts/delivery
+          git archive --format=zip --output=artifacts/delivery/smdp-source.zip HEAD
+          image="$(docker compose images -q api)"
+          test -n "$image"
+          docker tag "$image" "smdp-api:${GITHUB_SHA}"
+          docker image save "smdp-api:${GITHUB_SHA}" | gzip > artifacts/delivery/smdp-api.tar.gz
+          printf 'commit=%s\nimage=smdp-api:%s\n' "$GITHUB_SHA" "$GITHUB_SHA" > artifacts/delivery/manifest.txt
+          (cd artifacts/delivery && sha256sum smdp-source.zip smdp-api.tar.gz manifest.txt > SHA256SUMS)
+
+      - name: Capture diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p artifacts/qa
+          docker compose ps -a > artifacts/qa/compose-status.txt 2>&1 || true
+          docker compose logs --no-color 2>&1 | python3 -c 'import os,sys; s=sys.stdin.read(); keys=("POSTGRES_PASSWORD","GRAFANA_DB_PASSWORD","GRAFANA_ADMIN_PASSWORD"); print(__import__("functools").reduce(lambda text,key:text.replace(os.environ[key],"[REDACTED]") if os.environ.get(key) else text,keys,s))' > artifacts/qa/compose.log || true
+
+      - name: Upload QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smdp-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/qa/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload delivery candidate
+        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smdp-delivery-${{ github.sha }}
+          path: artifacts/delivery/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Tear down disposable CI stack
+        if: always()
+        run: docker compose down -v --remove-orphans

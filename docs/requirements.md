@@ -28,6 +28,10 @@ See [Increment 03 practical guide](increment-03.md) for topic contract, routing 
 
 See [Increment 04 guide](increment-04.md) for KPI definitions, read-only provisioning and acceptance checks.
 
+## Increment 05 (PDP-10 / PDP-26)
+
+See [Increment 05 guide](increment-05.md) for automated acceptance criteria QA-01–QA-12, evidence and delivery gates.
+
 ## Work packages (existing YouTrack migration references)
 
 - PDP-06/PDP-08: reproducible station simulator, transactional API ingestion, queries and deployment.

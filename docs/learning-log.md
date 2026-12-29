@@ -20,3 +20,7 @@ Do not include credentials, personal information or private institutional data.
 ## Increment 04 — Grafana
 
 Implemented dashboard and alert provisioning, read-only reporting views, and KPI verification script. Development: 20 Python tests and Node-RED function tests pass; live Compose, PostgreSQL and Grafana verification pending. Record local verification, filter exercise and alert firing/recovery evidence.
+
+## Increment 05 — Quality assurance and CI/CD
+
+26 Python regression tests, Node-RED function tests, compilation and workflow YAML validation passed during development. Full Compose acceptance, Grafana query/alert validation, and hosted CI status must be captured before closing PDP-10/PDP-26. Evidence: artifacts/qa/acceptance.json and acceptance.xml. No deployment target configured.

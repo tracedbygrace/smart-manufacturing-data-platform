@@ -1,6 +1,6 @@
 # Smart Manufacturing Data Platform (SMDP)
 
-**DS-P01 | PDP-WP2 | Increment 04 — Grafana manufacturing analytics and monitoring**
+**DS-P01 | PDP-WP2 | Increment 05 — QA, automated integration testing and CI/CD**
 
 A portfolio project demonstrating industrial data integration, quality monitoring and analytics using a **synthetic** electronics manufacturing environment. It is not connected to a real factory and makes no certification or production-readiness claims.
 
@@ -89,10 +89,14 @@ Do not use docker compose down -v; that removes the named database volume. The e
 
 ## Next increment
 
-Verify the provisioned Grafana dashboard and quality alert locally, then proceed to integration QA and portfolio evidence.
+Complete live acceptance testing, then proceed to Increment 06: documentation and portfolio release.
 
 No license has been assigned pending the repository owner's decision.
 
 ## Manufacturing analytics (Increment 04)
 
 Open http://127.0.0.1:3000 after configuring both Grafana secrets and starting Compose. Follow the [Increment 04 guide](docs/increment-04.md) for a deterministic dashboard exercise, SQL verification, alert test, and KPI definitions.
+
+## Automated QA and continuous delivery (Increment 05)
+
+After starting Compose, run `py -3 -m scripts.run_qa` from PowerShell. See the [Increment 05 guide](docs/increment-05.md) for the test catalogue, reports, optional restart/alert exercises and GitHub Actions delivery gate. CI runs all checks in a disposable stack and delivers a tested source/API image bundle after a successful main-branch run. Local data is retained.

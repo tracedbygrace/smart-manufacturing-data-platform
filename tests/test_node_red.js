@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const flow = JSON.parse(fs.readFileSync(path.join(__dirname, "../node-red/flows.json"), "utf8"));
+const flow = JSON.parse(fs.readFileSync(process.env.SMDP_FLOW_PATH || path.join(__dirname, "../node-red/flows.json"), "utf8"));
 const node = name => flow.find(x => x.name === name);
 const invoke = (name, msg) => new Function("msg", "Buffer", node(name).func)(msg, Buffer);
 const parse = x => JSON.parse(x.payload);

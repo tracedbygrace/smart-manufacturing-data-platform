@@ -1,4 +1,4 @@
-# Increment 04: analytics views and Grafana; database volume unchanged.
+# Increment 05: readiness checks for repeatable CI; database volume unchanged.
 services:
   db:
     image: postgres:17-alpine
@@ -10,7 +10,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 12
