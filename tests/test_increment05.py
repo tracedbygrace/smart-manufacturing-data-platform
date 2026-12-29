@@ -2,9 +2,11 @@
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import sys
+import tempfile
 import unittest
 from unittest.mock import patch
-from scripts.run_qa import choose_base, empty_range
+from scripts.run_qa import choose_base, empty_range, main
 from scripts.verify_grafana import Grafana, panel_target, field_values, scalar, validate_datasource, fixture_start
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -92,6 +94,31 @@ class QATests(unittest.TestCase):
         api.return_value=(200,[])
         with self.assertRaises(RuntimeError):
             fixture_start(905004)
+
+
+    def test_alert_only_separate_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            full=root/"artifacts/qa/acceptance.json"
+            full.parent.mkdir(parents=True)
+            full.write_text("previous full report")
+            with patch("scripts.run_qa.ROOT",root), \
+                 patch.object(sys,"argv",["run_qa","--alert-only","--prompt-password"]), \
+                 patch("scripts.run_qa.grafana_password",return_value="test"), \
+                 patch("scripts.run_qa.wait_api"), \
+                 patch("scripts.run_qa.Grafana"), \
+                 patch("scripts.run_qa.choose_base",return_value=905000), \
+                 patch("scripts.run_qa.exercise_alert") as exercise, \
+                 patch("scripts.run_qa.run") as command:
+                self.assertEqual(main(),0)
+                exercise.assert_called_once_with("test",905000)
+                command.assert_not_called()
+            self.assertEqual(full.read_text(),"previous full report")
+            report=json.loads((root/"artifacts/qa-alert/acceptance.json").read_text())
+            self.assertEqual(report["scope"],"alert-only")
+            self.assertEqual(report["status"],"passed")
+            self.assertEqual(len(report["steps"]),1)
+            self.assertTrue(report["steps"][0]["name"].startswith("QA-12"))
 
 
 if __name__=="__main__":

@@ -37,7 +37,7 @@ py -3 -m scripts.run_qa --restart-api --exercise-alert
 | ID | Test | Expected evidence |
 | --- | --- | --- |
 | QA-01 | Compose configuration | Successful config --quiet |
-| QA-02 | Python regression suite | 30 tests pass (contracts, API, simulator, MQTT, analytics config, QA helpers) |
+| QA-02 | Python regression suite | 31 tests pass (contracts, API, simulator, MQTT, analytics config, QA helpers) |
 | QA-03 | Node-RED function regression | Routing, rejection and status classification; exported flow references |
 | QA-04 | Readiness and batch allocation | Healthy API; no previous data for fixture range |
 | QA-05 | HTTP integration | 9 new/9 duplicates, conflict rollback, invalid event, complete traces |
@@ -74,7 +74,7 @@ Artifacts are retained for 14 days. The source bundle plus tested API image is a
 - Review alert history and portfolio screenshots without credentials.
 - Review actual GitHub Actions run (including downloaded reports) before marking PDP-10/PDP-26 Done.
 
-Development verification: 30 Python tests, Node-RED JS function tests, Python compilation and workflow YAML parsing pass. Live Docker services are unavailable in the authoring environment; the first hosted/local acceptance run must verify the live stack.
+Development verification: 31 Python tests, Node-RED JS function tests, Python compilation and workflow YAML parsing pass. Live Docker services are unavailable in the authoring environment; the first hosted/local acceptance run must verify the live stack.
 
 
 ## QA-10 troubleshooting and targeted retest
@@ -91,3 +91,24 @@ py -3 -m scripts.verify_grafana --prompt-password
 ~~~
 
 By default this reads artifacts/qa/acceptance.json and derives the fixture batch (batch_base + 4). To use an older report, pass --report PATH; or pass --batch NUMBER for the known fixture. The targeted test does not overwrite the original full acceptance report. A successful targeted retest is not a full acceptance pass: run `py -3 -m scripts.run_qa --prompt-password` (optionally --restart-api) for fresh end-to-end evidence. No database or Grafana volume reset is required.
+
+
+## QA-12 troubleshooting and independent retest
+
+The second hosted CI run passed QA-01 through QA-11 but failed QA-12. Its Grafana scheduler logs identified an unsupported explicit reducer setting (`mode: strict`). The provisioned reducer now omits that setting and retains the Last reduction, SQL input, 20% threshold, one-minute pending period, and minimum-five-device rule.
+
+To load the corrected file on an existing Grafana instance without resetting its volume:
+
+~~~powershell
+git pull --ff-only
+docker compose restart grafana
+docker compose ps
+~~~
+
+Wait for Grafana to become healthy. Stop other simulator runs and ensure the rolling 15-minute window contains zero completed devices. Then run:
+
+~~~powershell
+py -3 -m scripts.run_qa --prompt-password --alert-only
+~~~
+
+This runs QA-12 independently and records artifacts/qa-alert/acceptance.json and acceptance.xml; your full QA-01–QA-11 report remains intact. No database rows are deleted. The test deliberately inserts five failing devices and then 25 passing devices and waits for Grafana's healthy firing and inactive states. If prior completions remain in the monitoring window, wait for them to age out before attempting the exercise. Allow up to several minutes for evaluation. SMTP notifications are outside this test and are not configured.

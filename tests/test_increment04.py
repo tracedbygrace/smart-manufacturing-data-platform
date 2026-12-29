@@ -48,6 +48,13 @@ class Increment04Tests(unittest.TestCase):
         self.assertEqual(rule["data"][2]["model"]["conditions"][0]["evaluator"],
                          {"type":"gt", "params":[20]})
         self.assertEqual(rule["for"], "1m")
+        # Grafana 12 rejects an explicitly configured "strict" reducer mode.
+        # With settings omitted, the normal reduction behavior is used.
+        reduce = next(q["model"] for q in rule["data"] if q["refId"]=="B")
+        self.assertEqual(reduce["type"], "reduce")
+        self.assertEqual(reduce["reducer"], "last")
+        self.assertEqual(reduce["expression"], "A")
+        self.assertNotIn("settings", reduce)
 
 
 if __name__ == "__main__":

@@ -51,9 +51,6 @@
                 "type": "reduce",
                 "expression": "A",
                 "reducer": "last",
-                "settings": {
-                  "mode": "strict"
-                },
                 "intervalMs": 1000,
                 "maxDataPoints": 43200
               }

@@ -1,7 +1,8 @@
 """Run Increment 05 acceptance tests against an already-running local Compose stack.
 
 Never deletes data or volumes. Creates fresh synthetic batches; --exercise-alert
-requires an isolated, quiet test stack. --restart-api briefly interrupts the API.
+requires an isolated, quiet test stack. --alert-only tests QA-12 separately.
+--restart-api briefly interrupts the API.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -108,6 +109,7 @@ def exercise_alert(password, base):
         n,f,value=monitor(g)
         check((n,f)==((5,5) if rate else (30,5)),f"Unexpected rolling sample {n}/{f}")
         check((value>20)==bool(rate), "QC threshold input mismatch")
+        print(f"QC rolling sample={n}, failures={f}, alert input={value:.2f}%",flush=True)
         wait_alert(g,target)
     print("PASS: live Grafana rule firing and recovery (no alert configuration changes)")
 
@@ -115,14 +117,17 @@ def exercise_alert(password, base):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-base",type=int)
-    parser.add_argument("--report-dir",default="artifacts/qa")
+    parser.add_argument("--report-dir",help="Defaults to artifacts/qa (full suite) or artifacts/qa-alert (QA-12 only)")
     parser.add_argument("--restart-api",action="store_true")
     parser.add_argument("--exercise-alert",action="store_true",
                         help="ONLY a quiet isolated QA deployment; creates recent defective data")
+    parser.add_argument("--alert-only",action="store_true",help="Run QA-12 only on a quiet test stack, preserving the full acceptance report")
     parser.add_argument("--prompt-password",action="store_true",help="Ignore environment password and prompt securely")
     args=parser.parse_args()
+    if args.alert_only and args.restart_api:
+        parser.error("--restart-api cannot be combined with --alert-only")
     password=grafana_password(args.prompt_password)
-    report=ROOT/args.report_dir
+    report=ROOT/(args.report_dir or ("artifacts/qa-alert" if args.alert_only else "artifacts/qa"))
     report.mkdir(parents=True,exist_ok=True)
     records=[]
     base=None
@@ -151,38 +156,45 @@ def main():
 
     failed=False
     try:
-        step("QA-01 Compose configuration",lambda:run(COMPOSE+["config","--quiet"]))
-        step("QA-02 Python regression",lambda:run(COMPOSE+["exec","-T","api","python","-m","unittest","discover","-s","tests","-v"]))
-        step("QA-03 Node-RED function regression",lambda:run(
-            COMPOSE+["exec","-T","-e","SMDP_FLOW_PATH=/data/flows.json","node-red","node","-"],
-            stdin=(ROOT/"tests/test_node_red.js").read_text()))
-        step("QA-04 Health and fresh batch allocation",fresh_range)
-        step("QA-05 HTTP transaction and validation",lambda:api_script("scripts.verify_increment02","--batch",base))
-        step("QA-06 MQTT and Node-RED routing",lambda:api_script("scripts.verify_increment03","--batch",base+1))
-        step("QA-07 Database concurrency, FPY edges and permissions",lambda:analytics_script("scripts.verify_db_edges","--batch",base+2))
-        start=datetime.now(timezone.utc)-timedelta(hours=1)
-        params=["--batch",base+4,"--start",start.isoformat(),"--spacing",5]
-        step("QA-08 End-to-end manufacturing fixture",lambda:api_script("scripts.verify_pipeline",*params))
-        step("QA-09 PostgreSQL analytical accuracy",lambda:analytics_script("scripts.verify_increment04",*params))
-        step("QA-10 Grafana real panel queries and alert definition",lambda:verify(password,base+4,start))
-        if args.restart_api:
-            def restart():
-                run(COMPOSE+["restart","api"])
-                wait_api()
-                status,rows=call(API,f"/events?batch_id=BATCH-{base+4:03d}&limit=100")
-                check(status==200 and len(rows)==60,"Persisted fixture missing after API restart")
-            step("QA-11 API restart and persistence",restart)
+        if args.alert_only:
+            def alert_only():
+                fresh_range()
+                exercise_alert(password,base)
+            step("QA-12 Live alert firing and recovery",alert_only)
         else:
-            records.append(dict(name="QA-11 API restart and persistence",status="skipped",seconds=0))
-        if args.exercise_alert:
-            step("QA-12 Live alert firing and recovery",lambda:exercise_alert(password,base))
-        else:
-            records.append(dict(name="QA-12 Live alert firing and recovery",status="skipped",seconds=0))
+            step("QA-01 Compose configuration",lambda:run(COMPOSE+["config","--quiet"]))
+            step("QA-02 Python regression",lambda:run(COMPOSE+["exec","-T","api","python","-m","unittest","discover","-s","tests","-v"]))
+            step("QA-03 Node-RED function regression",lambda:run(
+                COMPOSE+["exec","-T","-e","SMDP_FLOW_PATH=/data/flows.json","node-red","node","-"],
+                stdin=(ROOT/"tests/test_node_red.js").read_text()))
+            step("QA-04 Health and fresh batch allocation",fresh_range)
+            step("QA-05 HTTP transaction and validation",lambda:api_script("scripts.verify_increment02","--batch",base))
+            step("QA-06 MQTT and Node-RED routing",lambda:api_script("scripts.verify_increment03","--batch",base+1))
+            step("QA-07 Database concurrency, FPY edges and permissions",lambda:analytics_script("scripts.verify_db_edges","--batch",base+2))
+            start=datetime.now(timezone.utc)-timedelta(hours=1)
+            params=["--batch",base+4,"--start",start.isoformat(),"--spacing",5]
+            step("QA-08 End-to-end manufacturing fixture",lambda:api_script("scripts.verify_pipeline",*params))
+            step("QA-09 PostgreSQL analytical accuracy",lambda:analytics_script("scripts.verify_increment04",*params))
+            step("QA-10 Grafana real panel queries and alert definition",lambda:verify(password,base+4,start))
+            if args.restart_api:
+                def restart():
+                    run(COMPOSE+["restart","api"])
+                    wait_api()
+                    status,rows=call(API,f"/events?batch_id=BATCH-{base+4:03d}&limit=100")
+                    check(status==200 and len(rows)==60,"Persisted fixture missing after API restart")
+                step("QA-11 API restart and persistence",restart)
+            else:
+                records.append(dict(name="QA-11 API restart and persistence",status="skipped",seconds=0))
+            if args.exercise_alert:
+                step("QA-12 Live alert firing and recovery",lambda:exercise_alert(password,base))
+            else:
+                records.append(dict(name="QA-12 Live alert firing and recovery",status="skipped",seconds=0))
     except Exception:
         failed=True
     finally:
         outcome={"status":"failed" if failed else "passed","batch_base":base,
-                 "timestamp_utc":datetime.now(timezone.utc).isoformat(),"steps":records}
+                 "timestamp_utc":datetime.now(timezone.utc).isoformat(),
+                 "scope":"alert-only" if args.alert_only else "full", "steps":records}
         (report/"acceptance.json").write_text(json.dumps(outcome,indent=2)+"\n",encoding="utf-8")
         suite=ET.Element("testsuite",name="SMDP acceptance",tests=str(len(records)),
                          failures=str(sum(r["status"]=="failed" for r in records)),
