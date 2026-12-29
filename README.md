@@ -1,6 +1,6 @@
 # Smart Manufacturing Data Platform (SMDP)
 
-**DS-P01 | PDP-WP2 | Increment 05 — QA, automated integration testing and CI/CD**
+**DS-P01 | PDP-WP2 | Increment 06 — Technical documentation and portfolio release**
 
 A portfolio project demonstrating industrial data integration, quality monitoring and analytics using a **synthetic** electronics manufacturing environment. It is not connected to a real factory and makes no certification or production-readiness claims.
 
@@ -87,9 +87,9 @@ Do not use docker compose down -v; that removes the named database volume. The e
 - [Learning and verification log](docs/learning-log.md)
 - [Event contract](contracts/production-event-v1.json)
 
-## Next increment
+## Verified portfolio baseline
 
-Complete live acceptance testing, then proceed to Increment 06: documentation and portfolio release.
+[GitHub Actions Run #3](https://github.com/tracedbygrace/smart-manufacturing-data-platform/actions/runs/52636591352) passed all 12 acceptance stages at commit 5019a350c1ca43c7dd0563d720b6e2a7fd831d86 (31 Python tests, Node-RED regression, real PostgreSQL and Grafana queries, restart and alert recovery). [Preserved JSON report](docs/evidence/ci-run-52636591352-acceptance.json) and [evidence register](docs/evidence/README.md). Local QA-01–QA-11 and independent QA-12 were confirmed by the owner.
 
 No license has been assigned pending the repository owner's decision.
 
@@ -100,3 +100,12 @@ Open http://127.0.0.1:3000 after configuring both Grafana secrets and starting C
 ## Automated QA and continuous delivery (Increment 05)
 
 After starting Compose, run `py -3 -m scripts.run_qa` from PowerShell. See the [Increment 05 guide](docs/increment-05.md) for the test catalogue, reports, optional restart/alert exercises and GitHub Actions delivery gate. CI runs all checks in a disposable stack and delivers a tested source/API image bundle after a successful main-branch run. Local data is retained.
+
+## Portfolio release (Increment 06)
+
+- [Project case study](docs/case-study.md)
+- [Demo storyboard and capture guide](docs/demo-guide.md)
+- [Release checklist](docs/increment-06.md)
+- [Professional portfolio repository](https://github.com/tracedbygrace/shidende-portfolio)
+
+The interactive portfolio fixture is an offline illustration backed by simulator data, not a public deployment of the manufacturing services. Real screenshots and recorded demo are pending local capture.

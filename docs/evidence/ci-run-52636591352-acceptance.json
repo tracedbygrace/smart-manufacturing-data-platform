@@ -1,0 +1,68 @@
+{
+  "status": "passed",
+  "batch_base": 905000,
+  "timestamp_utc": "2026-12-29T23:30:13.081011+00:00",
+  "scope": "full",
+  "steps": [
+    {
+      "name": "QA-01 Compose configuration",
+      "status": "passed",
+      "seconds": 0.114
+    },
+    {
+      "name": "QA-02 Python regression",
+      "status": "passed",
+      "seconds": 0.766
+    },
+    {
+      "name": "QA-03 Node-RED function regression",
+      "status": "passed",
+      "seconds": 0.164
+    },
+    {
+      "name": "QA-04 Health and fresh batch allocation",
+      "status": "passed",
+      "seconds": 0.145
+    },
+    {
+      "name": "QA-05 HTTP transaction and validation",
+      "status": "passed",
+      "seconds": 0.565
+    },
+    {
+      "name": "QA-06 MQTT and Node-RED routing",
+      "status": "passed",
+      "seconds": 2.068
+    },
+    {
+      "name": "QA-07 Database concurrency, FPY edges and permissions",
+      "status": "passed",
+      "seconds": 0.916
+    },
+    {
+      "name": "QA-08 End-to-end manufacturing fixture",
+      "status": "passed",
+      "seconds": 5.126
+    },
+    {
+      "name": "QA-09 PostgreSQL analytical accuracy",
+      "status": "passed",
+      "seconds": 0.616
+    },
+    {
+      "name": "QA-10 Grafana real panel queries and alert definition",
+      "status": "passed",
+      "seconds": 0.179
+    },
+    {
+      "name": "QA-11 API restart and persistence",
+      "status": "passed",
+      "seconds": 2.69
+    },
+    {
+      "name": "QA-12 Live alert firing and recovery",
+      "status": "passed",
+      "seconds": 178.276
+    }
+  ]
+}

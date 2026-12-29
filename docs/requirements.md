@@ -41,3 +41,7 @@ See [Increment 05 guide](increment-05.md) for automated acceptance criteria QA-0
 - PDP-11/PDP-15/PDP-27/PDP-12: documented portfolio release, demo and verification.
 
 Do not close MVP release until actual end-to-end integration is demonstrated.
+
+## Increment 06
+
+See [release checklist](increment-06.md) for documentation, evidence, demonstration and portfolio acceptance.
